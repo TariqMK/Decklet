@@ -107,6 +107,19 @@ def test_connection_error_and_bad_json():
         uc.check("1.0.0", opener=lambda r, timeout: FakeResp(b"<html>"))
 
 
+@pytest.mark.parametrize("wrap", [urllib.error.URLError, lambda e: e])
+def test_certificate_error_does_not_blame_the_connection(wrap):
+    def bad_certificate(req, timeout):
+        raise wrap(ssl.SSLCertVerificationError("certificate verify failed: unable to get issuer certificate"))
+
+    with pytest.raises(uc.UpdateError) as e:
+        uc.check("1.0.0", opener=bad_certificate)
+    assert str(e.value) == (
+        "Can't check GitHub's security certificate. Check the computer's date and time, "
+        "and any antivirus or VPN that inspects web traffic."
+    )
+
+
 def test_check_uses_the_operating_system_certificate_check(monkeypatch):
     # Python's own check failed on Windows with "unable to get issuer certificate"; truststore asks the OS instead.
     import truststore

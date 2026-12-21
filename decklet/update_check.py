@@ -120,6 +120,12 @@ def check(current: str = __version__, opener=_urlopen) -> UpdateInfo:
         raise UpdateError(f"GitHub answered with error {e.code}. Try again later.") from e
     except (urllib.error.URLError, TimeoutError, OSError) as e:
         reason = getattr(e, "reason", None) or e
+        if isinstance(reason, ssl.SSLCertVerificationError):
+            log.info("Update check: can't verify the certificate of api.github.com: %s", reason)
+            raise UpdateError(
+                "Can't check GitHub's security certificate. Check the computer's date and time, "
+                "and any antivirus or VPN that inspects web traffic."
+            ) from e
         log.info("Update check: can't reach api.github.com: %s", reason)
         raise UpdateError(f"Can't reach GitHub: {reason}. Check the internet connection.") from e
     try:
